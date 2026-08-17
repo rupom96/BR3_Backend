@@ -1,0 +1,18 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace DAL.Models;
+
+[Table("ASPStateTempApplications")]
+public partial class AspstateTempApplication
+{
+    [Key]
+    public int AppId { get; set; }
+
+    [StringLength(280)]
+    [Unicode(false)]
+    public string AppName { get; set; } = null!;
+}
