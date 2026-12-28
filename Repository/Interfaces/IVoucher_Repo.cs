@@ -44,6 +44,9 @@ namespace Repository.Interfaces
 
         public int? DeleteVoucherByVoucherIds<T>(T? Entty);
 
+        // Deletes every voucher matching the Voucher Edit filters in one batch. Returns the deleted count.
+        public VoucherDeleteResult_VM? DeleteVouchersByFilter(VoucherEdit_VM? Entty, bool onlyNotApproved);
+
 
     }
 }

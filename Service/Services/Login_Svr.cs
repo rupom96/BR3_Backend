@@ -135,12 +135,12 @@ namespace Service.Services
 
 		private async Task<SecurityUserData_VM> GeneratLogingSessionAsync(SecurityUser Model, HttpContext HttpContext)
 		{
-			var sql = @" SELECT * FROM SecurityUser su
-						 left outer join SecurityUserDetailLocation sudl on sudl.SecurityUserId=su.SecurityUserId
-						WHERE (su.UserName = '" + Model.UserName + "') AND (sudl.CompanyId = '" + Model.CompanyId + "') AND (sudl.LocationId = '" + Model.LocationId + "') ";
+		var sql = @" SELECT * FROM SecurityUser su
+					 left outer join SecurityUserDetailLocation sudl on sudl.SecurityUserId=su.SecurityUserId
+					WHERE (su.UserName = @UserName) AND (sudl.CompanyId = @CompanyId) AND (sudl.LocationId = @LocationId) ";
 			
 		
-			using (var multi = await Connection.QueryMultipleAsync(sql))
+			using (var multi = await Connection.QueryMultipleAsync(sql, new { UserName = Model.UserName, CompanyId = Model.CompanyId, LocationId = Model.LocationId }))
 			{
 				SecurityUser_Obj!.SecurityUserList = multi.Read<SecurityUser>().ToList()!;
 				
@@ -152,7 +152,7 @@ namespace Service.Services
 				SecurityUserData_Obj!.SecurityUserId = (int)SecurityUser_Obj!.SecurityUserList[0].SecurityUserId;
 				SecurityUserData_Obj.UserName = SecurityUser_Obj.SecurityUserList[0].UserName;
 				SecurityUserData_Obj.EmailAddress = SecurityUser_Obj.SecurityUserList[0].EmailAddress;
-				SecurityUserData_Obj.Password = SecurityUser_Obj.SecurityUserList[0].Password;
+				// Password intentionally not copied into the response (never send password hash/secret back to client)
 				SecurityUserData_Obj.Name = SecurityUser_Obj.SecurityUserList[0].Name;
 				SecurityUserData_Obj.Phone = SecurityUser_Obj.SecurityUserList[0].Phone;
 				SecurityUserData_Obj.DepartmentId = SecurityUser_Obj.SecurityUserList[0].DepartmentId;

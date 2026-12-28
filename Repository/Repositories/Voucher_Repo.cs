@@ -23,6 +23,7 @@ namespace Repository.Repositories
         private readonly IAppRead_WriteDbConn<PostedTransaction_VM> AppRead_WriteDbConnPostTrans;
 
         private readonly IAppRead_WriteDbConn<ChangeAccountHeads_VM> AppRead_WriteDbConnChangeAccHeads;
+        private readonly IAppRead_WriteDbConn<VoucherDeleteResult_VM> AppRead_WriteDbConnDeleteResult;
 
 
 
@@ -36,6 +37,7 @@ namespace Repository.Repositories
             AppRead_WriteDbConnVoucherPosting = new AppRead_WriteDbConn<VoucherPosting_VM>(_context);
             AppRead_WriteDbConnPostTrans = new AppRead_WriteDbConn<PostedTransaction_VM>(_context);
             AppRead_WriteDbConnChangeAccHeads = new AppRead_WriteDbConn<ChangeAccountHeads_VM>(_context);
+            AppRead_WriteDbConnDeleteResult = new AppRead_WriteDbConn<VoucherDeleteResult_VM>(_context);
 
             // Connection = new SqlConnection(_context.Database.GetDbConnection().ConnectionString)!;
         }
@@ -577,6 +579,43 @@ ORDER BY dbo.Voucher.Date DESC, dbo.Voucher.VoucherNo";
                 throw;
             }
 
+        }
+
+        public VoucherDeleteResult_VM? DeleteVouchersByFilter(VoucherEdit_VM? Entty, bool onlyNotApproved)
+        {
+            // The matching ids are captured in #VoucherIdsToDelete BEFORE any delete runs, because the
+            // AccountsId filter reads VoucherDetail, and VoucherDetail is deleted in this same batch.
+            // One batch = one round trip, and no per-id SQL parameter (so no 2100-parameter limit).
+            string deleteByFilterSql = @"
+                CREATE TABLE #VoucherIdsToDelete (VoucherId UNIQUEIDENTIFIER NOT NULL PRIMARY KEY);
+
+                INSERT INTO #VoucherIdsToDelete (VoucherId)
+                SELECT Voucher.VoucherId FROM Voucher
+                WHERE (@VoucherType = 'All' OR @VoucherType = '' OR Voucher.VoucherType = @VoucherType)
+                  AND Voucher.CompanyId = @CompanyId
+                  AND (Voucher.Cancelled IS NULL OR Voucher.Cancelled = 0)
+                  AND (@OnlyNotApproved = 0 OR Voucher.Approved IS NULL OR Voucher.Approved = 0)
+                  AND (@AccountsId IS NULL OR @AccountsId = 0 OR EXISTS
+                       (SELECT 1 FROM VoucherDetail vd WHERE vd.VoucherId = Voucher.VoucherId AND vd.AccountsId = @AccountsId))
+                  AND Voucher.Date BETWEEN @DateFrom AND @DateTo;
+
+                DELETE pt FROM PostedTransaction pt INNER JOIN #VoucherIdsToDelete d ON d.VoucherId = pt.VoucherId;
+                DELETE vd FROM VoucherDetail vd     INNER JOIN #VoucherIdsToDelete d ON d.VoucherId = vd.VoucherId;
+                DELETE v  FROM Voucher v            INNER JOIN #VoucherIdsToDelete d ON d.VoucherId = v.VoucherId;
+
+                SELECT COUNT(*) AS DeletedCount FROM #VoucherIdsToDelete;";
+
+            var param = new
+            {
+                DateFrom = Entty!.DateFrom,
+                DateTo = Entty.DateTo,
+                VoucherType = Entty.VoucherType,
+                CompanyId = Entty.CompanyId,
+                AccountsId = Entty.AccountsId,
+                OnlyNotApproved = onlyNotApproved
+            };
+
+            return AppRead_WriteDbConnDeleteResult.QuerySingle(deleteByFilterSql, param);
         }
 
         public int? DeleteVoucherByVoucherIds<T>(T? Entty)
