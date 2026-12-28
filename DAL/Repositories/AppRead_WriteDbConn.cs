@@ -148,7 +148,7 @@ namespace DAL.Repositories
 		{
 			try
 			{
-				return Connection.QuerySingle<T>(sql, param, transaction);
+				return Connection.QuerySingle<T>(sql, param, transaction, commandTimeout: 1000);
 			}
 			catch (Exception)
 			{

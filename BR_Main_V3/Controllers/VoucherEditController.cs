@@ -271,6 +271,26 @@ namespace BR_Main_V3.Controllers
         }
 
 
+        [Route("Delete_VouchersByFilter")]
+        [HttpPost]
+        public ActionResult Delete_VouchersByFilter([FromBody()] VoucherEdit_VM sendingObj)
+        {
+            using TransactionScope scope = new(
+                TransactionScopeOption.Required,
+                new TransactionOptions { Timeout = TimeSpan.FromMinutes(10) });
+            try
+            {
+                var deleted = _VocuherEditSvr.Delete_VouchersByFilter(sendingObj);
+                scope.Complete();
+                return Ok(deleted);
+            }
+            catch (Exception ex)
+            {
+                // real HTTP 500 (not 200 + text) so the frontend treats it as a failure
+                return StatusCode(500, ex.Message);
+            }
+        }
+
         [Route("Delete_Voucher")]
         [HttpPost]
         public ActionResult Delete_Voucher([FromBody()] VoucherEdit_VM sendingObj)

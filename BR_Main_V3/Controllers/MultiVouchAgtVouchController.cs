@@ -251,6 +251,11 @@ namespace BR_Main_V3.Controllers
                         voucherDetailRow2.Debit = 0;
                         voucherDetailRow2.Credit = (double)perMultiVouch.Amount!;
                     }
+
+                    // DateOfEntry sequence: existing head 1st, counter head 2nd (+10ms) — ORDER BY DateOfEntry ASC e same order
+                    var dateOfEntryBase = DateTime.Now;
+                    voucherDetailRow1.DateOfEntry = dateOfEntryBase;
+                    voucherDetailRow2.DateOfEntry = dateOfEntryBase.AddMilliseconds(10);
                     
                     _Voucher_VM.VoucherDetail = new List<VoucherDetail>();
                     _Voucher_VM.VoucherDetail!.Add(voucherDetailRow1);

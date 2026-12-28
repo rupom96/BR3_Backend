@@ -24,6 +24,8 @@ namespace Service.IServices
 
         public int? Delete_Voucher(VoucherEdit_VM? Entty);
 
+        public int? Delete_VouchersByFilter(VoucherEdit_VM? Entty);
+
 
 
     }

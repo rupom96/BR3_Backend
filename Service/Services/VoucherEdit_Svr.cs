@@ -421,11 +421,52 @@ namespace Service.Services
         }
 
 
+        public int? Delete_VouchersByFilter(VoucherEdit_VM? Entty)
+        {
+            if (Entty == null || Entty.CompanyId == null || Entty.DateFrom == null || Entty.DateTo == null)
+            {
+                throw new ArgumentException("CompanyId, DateFrom and DateTo are required.");
+            }
+
+            if (Entty.DateFrom > Entty.DateTo)
+            {
+                throw new ArgumentException("DateFrom cannot be after DateTo.");
+            }
+
+            // 0 / missing --> no accounts head filter (same rule as Get_VoucherNo)
+            Entty.AccountsId = (Entty.AccountsId.HasValue && Entty.AccountsId.Value > 0) ? Entty.AccountsId : null;
+
+            // Same rule as the dropdown list (Get_VoucherNo), so "All" deletes exactly what the list shows.
+            var featureObj = new Brfeature { CompanyId = Entty.CompanyId };
+            var features = _Brfeature_Repo.GetBrFeatures(featureObj)!;
+            bool editPermissionAllowed = features.Any(f => f.Name == "EditPermissionOfPostedVouchers" && f.IsAllowed == true);
+
+            var result = _Voucher_Repo.DeleteVouchersByFilter(Entty, !editPermissionAllowed);
+            return result?.DeletedCount ?? 0;
+        }
+
         public int? Delete_Voucher(VoucherEdit_VM? Entty)
         {
             // delete children first (PostedTransaction, VoucherDetail), parent (Voucher) last.
             // Controller wraps this in a TransactionScope -> all three commit or none.
-            var idsParam = new { VoucherIds = new List<Guid> { Entty!.VoucherId!.Value } };
+            // Prefer VoucherIds (bulk); fall back to single VoucherId for older callers.
+            List<Guid> ids = Entty?.VoucherIds?
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList()
+                ?? new List<Guid>();
+
+            if (ids.Count == 0 && Entty?.VoucherId is Guid singleId && singleId != Guid.Empty)
+            {
+                ids.Add(singleId);
+            }
+
+            if (ids.Count == 0)
+            {
+                return 0;
+            }
+
+            var idsParam = new { VoucherIds = ids };
 
             _PostedTransaction_Repo.PostedTransaction_DeleteByVoucherIds(idsParam);
             _VoucherDetail_Repo.VoucherDetail_DeleteByVoucherIds(idsParam);

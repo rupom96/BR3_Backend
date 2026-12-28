@@ -819,7 +819,12 @@ namespace Service.Services
                 {
                     VoucherDetail_.VoucherDetailId = Guid.NewGuid();
                     VoucherDetail_.VoucherId = Entty.Voucher!.VoucherId;
-                    VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    // DateOfEntry non-nullable — FE na pathale 0001 ashe (SQL datetime invalid).
+                    // Year>=1753 mane FE valid pathaise (grid sequence +ms) → oitai rakhi; na hole auto Voucher.Date.
+                    if (VoucherDetail_.DateOfEntry.Year < 1753)
+                    {
+                        VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    }
                     int VoucherDetailS_ = (int)_VoucherDetail_Repo.VoucherDetail_Insert<VoucherDetail>(VoucherDetail_)!;
                 }
             }
@@ -1025,7 +1030,12 @@ namespace Service.Services
                 {
                     VoucherDetail_.VoucherDetailId = Guid.NewGuid();
                     VoucherDetail_.VoucherId = Entty.Voucher!.VoucherId;
-                    VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    // DateOfEntry non-nullable — FE na pathale 0001 ashe (SQL datetime invalid).
+                    // Year>=1753 mane FE valid pathaise (grid sequence +ms) → oitai rakhi; na hole auto Voucher.Date.
+                    if (VoucherDetail_.DateOfEntry.Year < 1753)
+                    {
+                        VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    }
 
                     int VoucherDetailS_ = (int)_VoucherDetail_Repo.VoucherDetail_InsertForLC<VoucherDetail>(VoucherDetail_)!;
 
@@ -1223,7 +1233,12 @@ namespace Service.Services
                 {
                     VoucherDetail_.VoucherDetailId = Guid.NewGuid();
                     VoucherDetail_.VoucherId = Entty.Voucher!.VoucherId;
-                    VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    // DateOfEntry non-nullable — FE na pathale 0001 ashe (SQL datetime invalid).
+                    // Year>=1753 mane FE valid pathaise (grid sequence +ms) → oitai rakhi; na hole auto Voucher.Date.
+                    if (VoucherDetail_.DateOfEntry.Year < 1753)
+                    {
+                        VoucherDetail_.DateOfEntry = Entty.Voucher!.Date;
+                    }
                     VoucherDetail_.BiznessEventName = Entty.BiznessEventName;
 
                     int VoucherDetailS_ = (int)_VoucherDetail_Repo.VoucherDetail_InsertForEvent<VoucherDetail>(VoucherDetail_)!;
@@ -1374,7 +1389,12 @@ namespace Service.Services
                             //insert voucherDetailRow
                             VoucherDetail_.VoucherDetailId = Guid.NewGuid();
                             VoucherDetail_.VoucherId = Entty.Voucher!.VoucherId;
-                            VoucherDetail_.DateOfEntry = DateTime.Now;
+                            // DateOfEntry non-nullable — FE na pathale 0001 ashe (SQL datetime invalid).
+                            // Year>=1753 mane FE valid pathaise (grid sequence +ms) → oitai rakhi; na hole auto Now.
+                            if (VoucherDetail_.DateOfEntry.Year < 1753)
+                            {
+                                VoucherDetail_.DateOfEntry = DateTime.Now;
+                            }
 
                             int VoucherDetailS_ = (int)_VoucherDetail_Repo.VoucherDetail_Insert<VoucherDetail>(VoucherDetail_)!;
                         }

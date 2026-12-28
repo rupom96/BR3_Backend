@@ -83,18 +83,31 @@ namespace BR_Main_V3.Controllers
 
 
 
-		[HttpGet("Get_UserPassMatch")]
-		public async Task<ActionResult> Get_UserPassMatch(string userName, string password, int companyId, int locationId)
+		public class UserPassMatchRequest
+		{
+			public string? u { get; set; }      // userName
+			public string? k { get; set; }      // password, base64(UTF8)
+			public int companyId { get; set; }
+			public int locationId { get; set; }
+		}
+
+		private static string DecodePassword(string? encoded)
+		{
+			return Encoding.UTF8.GetString(Convert.FromBase64String(encoded ?? string.Empty));
+		}
+
+		[HttpPost("Get_UserPassMatch")]
+		public async Task<ActionResult> Get_UserPassMatch([FromBody] UserPassMatchRequest req)
 		{
 
 			try
 			{
 				SecurityUser Entty = new()
                 {
-					UserName = userName,
-					Password = password,
-					CompanyId = Convert.ToInt32(companyId),
-					LocationId = Convert.ToInt32(locationId)
+					UserName = req.u,
+					Password = DecodePassword(req.k),
+					CompanyId = req.companyId,
+					LocationId = req.locationId
 				};
 
 				SecurityUserData_VM? SecurityUserData_Obj = new();

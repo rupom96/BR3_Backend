@@ -125,8 +125,32 @@ namespace Repository.Repositories
         {
             try
             {
+                // DateOfEntry non-nullable DateTime — FE na pathale deserialize e 0001-01-01 ashe.
+                // SQL datetime min ~1753; Year>=1753 holei DateOfEntry UPDATE e set (JV grid sequence).
+                // Na hole column skip — DV/CV etc je DateOfEntry pathay na, tader purono value spoil/overflow hobe na.
+                DateTime dateOfEntry = default;
+                if (Entty is VoucherDetail vd)
+                {
+                    dateOfEntry = vd.DateOfEntry;
+                }
+                else
+                {
+                    var prop = Entty?.GetType().GetProperty("DateOfEntry");
+                    if (prop?.GetValue(Entty) is DateTime dt)
+                    {
+                        dateOfEntry = dt;
+                    }
+                }
 
-                sql = @"UPDATE VoucherDetail SET Particulars = @Particulars, AccountsId=@AccountsId, Debit=@Debit, Credit=@Credit, ProjectId=@ProjectId, BiznessEventTypeId=@BiznessEventTypeId, EmployeeId=@EmployeeId,LocationId=@LocationId,BuyerId=@BuyerId,SupplierId=@SupplierId,DepartmentId=@DepartmentId , AccountsAnalysis1=@AccountsAnalysis1, AccountsAnalysis2=@AccountsAnalysis2 WHERE (VoucherDetailId = @VoucherDetailId )";
+                if (dateOfEntry.Year >= 1753)
+                {
+                    sql = @"UPDATE VoucherDetail SET Particulars = @Particulars, AccountsId=@AccountsId, Debit=@Debit, Credit=@Credit, ProjectId=@ProjectId, BiznessEventTypeId=@BiznessEventTypeId, EmployeeId=@EmployeeId,LocationId=@LocationId,BuyerId=@BuyerId,SupplierId=@SupplierId,DepartmentId=@DepartmentId , AccountsAnalysis1=@AccountsAnalysis1, AccountsAnalysis2=@AccountsAnalysis2, DateOfEntry=@DateOfEntry WHERE (VoucherDetailId = @VoucherDetailId )";
+                }
+                else
+                {
+                    // DateOfEntry chara — caller valid value dey nai
+                    sql = @"UPDATE VoucherDetail SET Particulars = @Particulars, AccountsId=@AccountsId, Debit=@Debit, Credit=@Credit, ProjectId=@ProjectId, BiznessEventTypeId=@BiznessEventTypeId, EmployeeId=@EmployeeId,LocationId=@LocationId,BuyerId=@BuyerId,SupplierId=@SupplierId,DepartmentId=@DepartmentId , AccountsAnalysis1=@AccountsAnalysis1, AccountsAnalysis2=@AccountsAnalysis2 WHERE (VoucherDetailId = @VoucherDetailId )";
+                }
                 return AppRead_WriteDbConn.Execute(sql, Entty!);
             }
             catch (Exception)
